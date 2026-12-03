@@ -31,17 +31,11 @@ def load_csv(file_path):
         return None
     
 
-def page_overview():
-    pass
-
-
-    
 def populate_data(num_pages, ntee_catagory_id,start_state_index,end_state_index):
 
     full_range_letters = {'R','X','C','D','B','P','A','N','W','T','V'}
 
     url = "https://projects.propublica.org/nonprofits/api/v2"
-
     results = []
     filtered_results = []
 

@@ -198,13 +198,14 @@ def show():
 
         console.print(section("Processing"))
 
-        with console.status(f"[{ACCENT}]Collecting data from ProPublica...", spinner="dots"):
-            results = propublica_logic.populate_data(
-                num_pages=num_page,
-                ntee_catagory_id=ntee_code_catagory,
-                start_state_index=start_state_index,
-                end_state_index=end_state_index
-            )
+        # no console.status here: populate_data draws its own progress bars, and two live displays flicker
+        console.print(f"[{ACCENT}]Collecting data from ProPublica...[/]")
+        results = propublica_logic.populate_data(
+            num_pages=num_page,
+            ntee_catagory_id=ntee_code_catagory,
+            start_state_index=start_state_index,
+            end_state_index=end_state_index
+        )
 
         if results:
             df = pd.DataFrame(results)

@@ -31,6 +31,24 @@ class rate_limiter:
         with self.lock:
             self.cooldown_until = max(self.cooldown_until,time.time() + seconds)
 
+    def acquire(self):
+        # block until a request slot is free (sleep outside the lock so other threads can check in)
+        while True:
+            with self.lock:
+                time_now = time.time()
+                while self.requests and self.requests[0] <= time_now - self.window_size:
+                    self.requests.popleft()
+
+                if time_now < self.cooldown_until:
+                    wait = self.cooldown_until - time_now
+                elif len(self.requests) < self.max_request:
+                    self.requests.append(time_now)
+                    return
+                else:
+                    wait = self.requests[0] + self.window_size - time_now
+
+            time.sleep(max(wait,0.01))
+
 
             
 

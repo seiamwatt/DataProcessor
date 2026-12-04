@@ -235,6 +235,8 @@ def show():
                 row_track += len(batch)
 
                 batch_result = pd.DataFrame(rows, columns=OUTPUT_COLUMNS)
+
+                
                 
                 if os.path.exists(output_path):
                     write_header = False

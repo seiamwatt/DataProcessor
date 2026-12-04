@@ -15,11 +15,9 @@ import sys, os
 from rich.progress import Progress
 from concurrent.futures import ThreadPoolExecutor, as_completed
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-# util/ lives in src/, two levels up from this file
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 
-# import rate limiter
-from util.rate_limiter import rate_limiter
+# import rate limiter (inside the dataprocessor package so it ships with the install)
+from dataprocessor.util.rate_limiter import rate_limiter
 
 # one limiter shared by search and detail calls: at most 200 requests per minute
 rate_limiter = rate_limiter(window_size=60,max_request=200)

@@ -13,16 +13,22 @@ import re
 import tempfile
 import ocrmypdf
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, unquote
 from rich.console import Console
 import sys, os
 from rich.progress import Progress
 import threading
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+# import rate limiter (inside the dataprocessor package so it ships with the install)
+from dataprocessor.util.rate_limiter import rate_limiter
+
+# one limiter shared by the API call and the PDF download: at most 200 requests per minute
+rate_limiter = rate_limiter(window_size=60,max_request=200)
+RETRY_COOLDOWN = 30      # seconds to pause every thread after a 429
+
 PRO_PUBLICA_URL = "https://projects.propublica.org/nonprofits/api/v2"
 IRS_PDF_URL = "https://apps.irs.gov/pub/epostcard/cor"
-
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
 OCR_WORKERS = int(5)
@@ -51,19 +57,19 @@ def load_csv(file_path):
         return None
 
 
-def need_ocr(pdf_reader, max_pages):
+def need_ocr(pdf_reader, max_pages, start_page=0):
     text = ""
 
-    for page in range(min(max_pages, len(pdf_reader.pages))):
+    for page in range(start_page, min(max_pages, len(pdf_reader.pages))):
         text += pdf_reader.pages[page].extract_text() or ""
 
     return len(text.strip()) < 50
 
-def IMG_to_pdf(pdf_reader, max_pages):
+def IMG_to_pdf(pdf_reader, max_pages, start_page=0):
 
     writer = PyPDF2.PdfWriter()
 
-    for page in range(min(max_pages, len(pdf_reader.pages))):
+    for page in range(start_page, min(max_pages, len(pdf_reader.pages))):
         writer.add_page(pdf_reader.pages[page])
 
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
@@ -93,20 +99,22 @@ def IMG_to_pdf(pdf_reader, max_pages):
 
     return output_path
 
-
 # use this FUNC only to extract text
-def extract_text(file, max_pages=2):
+# reads pages start_page .. max_pages-1 (0-based), OCR-ing them if they are scans
+def extract_text(file, max_pages=2, start_page=0):
     ocr_path = None
-
     try:
         pdf_reader = PyPDF2.PdfReader(file)
         extracted_text = ""
+        pages = range(start_page, min(max_pages, len(pdf_reader.pages)))
 
-        if need_ocr(pdf_reader, max_pages):
-            ocr_path = IMG_to_pdf(pdf_reader, max_pages)
+        if need_ocr(pdf_reader, max_pages, start_page):
+            ocr_path = IMG_to_pdf(pdf_reader, max_pages, start_page)
             pdf_reader = PyPDF2.PdfReader(ocr_path)
+            # the OCR'd pdf only holds the pages we asked for
+            pages = range(len(pdf_reader.pages))
 
-        for page in range(min(max_pages, len(pdf_reader.pages))):
+        for page in pages:
             extracted_text += pdf_reader.pages[page].extract_text() or ""
 
         return extracted_text
@@ -120,10 +128,12 @@ def extract_text(file, max_pages=2):
 def propublica_connect(ein):
     try:
         url =  f"{PRO_PUBLICA_URL}/organizations/{ein}.json"
+        rate_limiter.acquire()
         response = requests.get(url,timeout=30,headers=HEADERS)
+        if response.status_code == 429:
+            rate_limiter.cooldown(RETRY_COOLDOWN)
         response.raise_for_status()
         response = response.json()
-
         return response
 
     except Exception as e:
@@ -131,13 +141,75 @@ def propublica_connect(ein):
         return None
 
 
-# TODO from the extracted text extract mission statement (Part I and Part III) and program-service descriptions with their expenses. This is a text, which we will use to code activity (in addition to NTEE).
-# lobbying and political-campaign indicators (Part IV, lines 3–4)
-# grants paid
-# city and state
-# form type (990, 990-EZ, 990-PF)
-# year of formation
+
+# propublica serves its filing downloads behind a bot check (403 to a script),
+# the irs hosts the same scans unprotected, so build the irs url from the file name
+# in propublica's link: .../download-filing?path=a/b/202301234567_990.pdf
+def get_irs_pdf_url(pdf_url):
+    if not pdf_url:
+        return None
+
+    try:
+        query = urlparse(pdf_url).query
+
+        # query can hold several params: "path=a/b/x.pdf&id=5"
+        for param in query.split("&"):
+            key, _, value = param.partition("=")   # partition splits on the first "=" only
+            if key != "path":
+                continue
+
+            raw_path = unquote(value).split("/")   # unquote turns %2F back into /
+            file_name = raw_path[-1]
+
+            # legacy propublica scans (13-1923626_990_201006.pdf) are not on the irs mirror
+            if not file_name or "-" in file_name:
+                return None
+            return f"{IRS_PDF_URL}/{file_name}"
+
+        return None   # no path= param in the url
+    except Exception as e:
+        print(f"irs url build failed: {e}")
+        return None
+
+
+def download_form990(pdf_url, retries=1):
+    form990_url = get_irs_pdf_url(pdf_url)
+    if not form990_url:
+        print(f"no irs copy for {pdf_url}")
+        return None
+
+    for attempt in range(retries + 1):
+        try:
+            rate_limiter.acquire()
+            response = requests.get(form990_url, timeout=60, headers=HEADERS)
+
+            # rate limited: pause every thread, then try the same url again
+            if response.status_code == 429:
+                rate_limiter.cooldown(RETRY_COOLDOWN)
+                continue
+
+            response.raise_for_status()
+
+            # the irs can answer 200 with an html error page
+            if not response.content.startswith(b"%PDF"):
+                print(f"not a pdf: {form990_url}")
+                return None
+
+            return BytesIO(response.content)
+        except Exception as e:
+            print(f"pdf download failed: {e}")
+            return None
+
+    print(f"still rate limited after {retries + 1} tries: {form990_url}")
+    return None
+
+
 FORM_TYPES = {0: "990", 1: "990-EZ", 2: "990-PF"}
+
+# where to look for the Part III "Additional Data" page (0-based page numbers)
+ADDITIONAL_DATA_FIRST_PAGE = 11
+ADDITIONAL_DATA_LAST_PAGE = 31
+ADDITIONAL_DATA_STEP = 4
 
 
 def clean_text(text):
@@ -153,13 +225,25 @@ def to_number(value):
     return None
 
 
+# Part I sits next to the rotated "Activities & Governance" margin label, which OCR
+# turns into junk like "o ... 4 % 53" / "©"; drop tokens with no letters at either end
+def strip_margin_noise(text):
+    words = text.split()
+
+    while words and (not re.search(r"[A-Za-z]", words[0]) or words[0] in ("o", "e")):
+        words.pop(0)
+    while words and not re.search(r"[A-Za-z]", words[-1]):
+        words.pop()
+
+    return " ".join(words)
+
 # Part I line 1 and Part III line 1
 def extract_mission_statement(text):
     mission_statement = {"part1": "", "part3": ""}
 
     part1 = re.search(r"most significant activities:?(.*?)2\s*Check this box", text, re.I | re.S)
     if part1:
-        mission_statement["part1"] = clean_text(part1.group(1))
+        mission_statement["part1"] = strip_margin_noise(clean_text(part1.group(1)))
 
     part3 = re.search(r"Briefly describe the organization.s mission:(.*?)2\s*Did the organization undertake", text, re.I | re.S)
     if part3:
@@ -170,14 +254,15 @@ def extract_mission_statement(text):
 
 # Part III lines 4a-4c, e.g.
 # 4a (Code: ) (Expenses $ 1,234 including grants of $ 0 ) (Revenue $ 56 ) description...
+# OCR adds noise: "4a = (Code:", "— including", and ")" read as "}"
 def extract_program_services(text):
     program_services = []
 
     pattern = (
-        r"4([abc])\s*\(Code:[^)]*\)\s*"
-        r"\(Expenses\s*\$\s*([\d,]*)\s*including grants of\s*\$\s*([\d,]*)\s*\)\s*"
-        r"\(Revenue\s*\$\s*([\d,]*)\s*\)"
-        r"(.*?)(?=4[bcde]\s*[(A-Z])"
+        r"4([abc])\W{0,4}\(Code:[^)]*\)\s*"
+        r"\(Expenses\s*\$\s*([\d,]*)[^$]{0,10}?including grants of\s*\$\s*([\d,]*)\s*[)}]\s*"
+        r"\(Revenue\s*\$\s*([\d,]*)\s*[)}]"
+        r"(.*?)(?=4[bcde]\W{0,4}[(A-Z]|$)"
     )
 
     for program in re.finditer(pattern, text, re.I | re.S):
@@ -186,19 +271,36 @@ def extract_program_services(text):
             "expenses": to_number(program.group(2)),
             "grants": to_number(program.group(3)),
             "revenue": to_number(program.group(4)),
-            "description": clean_text(program.group(5)),
+            "description": clean_text(re.sub(r"^\s*Description:", "", program.group(5))),
         })
 
     return program_services
+
+
+# e-filed returns print "See Additional Data" on Part III and put the real text
+# on an "Additional Data" page after the main form:
+#   Form 990, Part III, Line 4a:
+#   PUBLIC ART EXHIBITION SERVICES - ...
+def extract_additional_data_programs(text):
+    descriptions = {}
+
+    pattern = r"Part III, Line (4[abc]):(.*?)(?=Form 990, Part III, Line|Additional Data|Software ID|Form 990 \(|$)"
+
+    for match in re.finditer(pattern, text, re.I | re.S):
+        descriptions[match.group(1).lower()] = clean_text(match.group(2))[:2000]
+
+    return descriptions
 
 
 # Part IV line 3 (political campaign) and line 4 (lobbying)
 def extract_lobbying_indicators(text):
     lobbying_indicators = {"political_campaign": None, "lobbying": None}
 
+    # each question runs from its own wording to the start of the next question;
+    # the OCR'd Yes/No can land anywhere in that block ("...candidates No for public office?")
     questions = {
-        "political_campaign": r"political campaign activities.*?Schedule C, Part I\b",
-        "lobbying": r"engage in lobbying activities.*?Schedule C, Part II\b",
+        "political_campaign": r"political campaign activities(.*?)(?:Section 501\(c\)\(3\) organizations|lobbying activities)",
+        "lobbying": r"engage in lobbying activities(.*?)(?:Is the organization a section 501\(c\)\(4\)|\b5\s+Is the organization)",
     }
 
     for key, question in questions.items():
@@ -206,8 +308,9 @@ def extract_lobbying_indicators(text):
         if not match:
             continue
 
-        # the answer comes right after the question
-        answer = re.search(r"\b(Yes|No)\b", text[match.end(): match.end() + 100], re.I)
+        # drop the 'If "Yes," complete Schedule C' instruction so its "Yes" is not read as the answer
+        block = re.sub(r"If\W{0,3}Yes\W{0,4}complete", " ", match.group(1), flags=re.I)
+        answer = re.search(r"\b(Yes|No)\b", block, re.I)
         if answer:
             lobbying_indicators[key] = answer.group(1).capitalize()
 
@@ -260,22 +363,45 @@ def form990_field_extraction(text, form_type):
         "year_of_formation": year_of_formation,
     }
 
-
 def get_form990_fields(ein):
     try:
         response = propublica_connect(ein)
+        if not response:
+            print(f"{ein}: propublica lookup failed")
+            return None
+
         organization = response["organization"]
-        fillings = response["filings_with_data"]
+        fillings = response.get("filings_with_data") or []
+        if not fillings:
+            print(f"{ein}: no filings with data")
+            return None
+
         org_filling = fillings[0]
         form_type = FORM_TYPES.get(org_filling["formtype"])
         form990_url = org_filling["pdf_url"]
 
-        form990 = requests.get(form990_url,headers=HEADERS,timeout=30)
-        form990.raise_for_status()
+        form990 = download_form990(form990_url)
+        if form990 is None:
+            print(f"{ein}: could not download {form990_url}")
+            return None
 
         # page 1 = Part I, page 2 = Part III, page 3 = Part IV
-        extracted_text = extract_text(BytesIO(form990.content), max_pages=3)
+        extracted_text = extract_text(form990, max_pages=3)
         fields = form990_field_extraction(extracted_text, form_type)
+
+        # program descriptions that only say "See Additional Data" are on a page after
+        # the main form (12+ pages), OCR a few pages at a time until we find them
+        if any("Additional Data" in program["description"] for program in fields["program_services"]):
+            for start_page in range(ADDITIONAL_DATA_FIRST_PAGE, ADDITIONAL_DATA_LAST_PAGE, ADDITIONAL_DATA_STEP):
+                more_text = extract_text(form990, max_pages=start_page + ADDITIONAL_DATA_STEP, start_page=start_page)
+                descriptions = extract_additional_data_programs(more_text or "")
+                for program in fields["program_services"]:
+                    if program["line"] in descriptions:
+                        program["description"] = descriptions[program["line"]]
+
+                # stop once every line has its text (4c can spill onto the next page)
+                if not any("Additional Data" in program["description"] for program in fields["program_services"]):
+                    break
         fields["form_type"] = form_type
         fields["city"] = organization["city"]
         fields["state"] = organization["state"]

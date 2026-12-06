@@ -22,6 +22,7 @@ from dataprocessor.analysis_v2_section import analysis_v2_ui
 from dataprocessor.analysis_v2_vip import analysis_v2_ui as analysis_v2_vip_ui
 from dataprocessor.adjudicator_deepseek_section import adjudicator_ui
 from dataprocessor.api_selector import api_selector
+from dataprocessor.propublica_form990_extractor import form990_extractor_ui
 # SETUP ---------------------------------------------------------------------------
 
 console = Console(color_system="truecolor")
@@ -45,6 +46,7 @@ FILTER_PAGE = "Filter data"
 LLM_ANALYSIS = "LLM Analysis"
 PROPUBLICA_ORG_FINDER = "Probulica API ORG Finder"
 PROPUBLICA_DOMAIN_FINDER = "Propublica domain finder"
+PROPUBLICA_FORM990_EXTRACTOR = "Propublica form990 extractor"
 SPIDER_V1 = "Spider v1"
 SPIDER_V2 = "Spider v2"
 LINK_CHECKER = "Link Checker"
@@ -71,9 +73,11 @@ def main():
         elif choice == LLM_ANALYSIS_V2_VIP:
             analysis_v2_vip_ui.show()
     elif choice == PROPUBLICA_SECTION:
-        choice = questionary.select("Select tool", choices= [PROPUBLICA_ORG_FINDER,PROPUBLICA_DOMAIN_FINDER]).ask()
+        choice = questionary.select("Select tool", choices= [PROPUBLICA_ORG_FINDER,PROPUBLICA_DOMAIN_FINDER,PROPUBLICA_FORM990_EXTRACTOR]).ask()
         if choice == PROPUBLICA_ORG_FINDER:
             propublica_UI.show()
+        elif choice == PROPUBLICA_FORM990_EXTRACTOR:
+            form990_extractor_ui.show()
         elif choice == PROPUBLICA_DOMAIN_FINDER:
             domain_finder_UI.show()
     elif choice == SPIDER_SECTION:

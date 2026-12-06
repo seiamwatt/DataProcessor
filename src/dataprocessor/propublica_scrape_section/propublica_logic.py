@@ -19,14 +19,14 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 # import rate limiter (inside the dataprocessor package so it ships with the install)
 from dataprocessor.util.rate_limiter import rate_limiter
 
-# one limiter shared by search and detail calls: at most 200 requests per minute
-rate_limiter = rate_limiter(window_size=60,max_request=200)
+# one limiter shared by search and detail calls: at most 500 requests per minute
+rate_limiter = rate_limiter(window_size=60,max_request=500)
 
 # Propublica URLS
 PROPUBLICA_URL = "https://projects.propublica.org/nonprofits/api/v2"
 
 MIN_REVENUE = 1000000
-MAX_WORKERS = 5          # 200 req/min ≈ 3 req/s; at ~0.3-1s per request a few threads are enough
+MAX_WORKERS = 10         # 500 req/min ≈ 8 req/s; at ~0.3-1s per request that needs ~3-8 threads
 MAX_ATTEMPTS = 3
 RETRY_COOLDOWN = 30      # seconds to pause everyone after a 429 / error
 

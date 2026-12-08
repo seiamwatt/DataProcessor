@@ -347,6 +347,33 @@ def extract_year_of_formation(text):
     return None
 
 
+# 990 Part I line 5, e.g.
+# 5 Total number of individuals employed in calendar year 2022 (Form W-3, box 1) . . . 5 123
+# (older forms say "(Part V, line 2a)"); 990-EZ and 990-PF have no such line
+def extract_employees(text, form_type):
+    if form_type != "990":
+        return None
+
+    match = re.search(r"individuals employed in calendar year[^)]*\)(.*?)6\s*Total number of volunteers", text, re.I | re.S)
+    if not match:
+        return None
+
+    numbers = re.findall(r"\d[\d,]*", clean_text(match.group(1)))[1:]   # first number is the line number
+    if not numbers:
+        return None
+    return to_number(numbers[-1])
+
+
+# propublica gives the 501(c) subsection as a number (3 -> 501(c)(3));
+# 92 is the irs code for 4947(a)(1) nonexempt charitable trusts
+def format_subsection(code):
+    if code in (None, "", 0):
+        return None
+    if code == 92:
+        return "4947(a)(1)"
+    return f"501(c)({code})"
+
+
 def form990_field_extraction(text, form_type):
     text = text or ""
 
@@ -355,7 +382,9 @@ def form990_field_extraction(text, form_type):
     lobbying_indicators = extract_lobbying_indicators(text)
     grants_paid = extract_grants_paid(text, form_type)
     year_of_formation = extract_year_of_formation(text)
+    employees = extract_employees(text, form_type)
     return {
+        "employees": employees,
         "mission_statement" : mission_statement,
         "program_services" : program_services,
         "lobbying_indicators" : lobbying_indicators,
@@ -405,6 +434,7 @@ def get_form990_fields(ein):
         fields["form_type"] = form_type
         fields["city"] = organization["city"]
         fields["state"] = organization["state"]
+        fields["subsection"] = format_subsection(organization.get("subsection_code"))
         return fields
 
     except Exception as e: 

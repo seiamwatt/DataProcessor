@@ -205,6 +205,8 @@ def show():
                     result_row["lobbying"] = fields["lobbying_indicators"]["lobbying"]
                     result_row["grants_paid"] = fields["grants_paid"]
                     result_row["year_of_formation"] = fields["year_of_formation"]
+                    result_row["employees"] = fields["employees"]
+                    result_row["subsection"] = fields["subsection"]
                     result_row["form_type"] = fields["form_type"]
                     result_row["city"] = fields["city"]
                     result_row["state"] = fields["state"]

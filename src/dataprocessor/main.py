@@ -23,6 +23,7 @@ from dataprocessor.analysis_v2_vip import analysis_v2_ui as analysis_v2_vip_ui
 from dataprocessor.adjudicator_deepseek_section import adjudicator_ui
 from dataprocessor.api_selector import api_selector
 from dataprocessor.propublica_form990_extractor import form990_extractor_ui
+from dataprocessor.util.ocr_deps import ensure_ocr_deps
 # SETUP ---------------------------------------------------------------------------
 
 console = Console(color_system="truecolor")
@@ -59,6 +60,7 @@ API_SELECTOR = "API Selector"
 
 
 def main():
+    ensure_ocr_deps(console)
     main_page.show()
     choice = questionary.select("Select terminal", choices = [FILTER_PAGE,ANALYSIS_SECTION,PROPUBLICA_SECTION,SPIDER_SECTION,WAYBACK_SECTION,LINK_CHECKER,ADJUDICATOR,SUMMARY,API_SELECTOR,SETTINGS]).ask()
     

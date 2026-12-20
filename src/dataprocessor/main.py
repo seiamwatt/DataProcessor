@@ -24,6 +24,7 @@ from dataprocessor.adjudicator_deepseek_module import adjudicator_ui
 from dataprocessor.api_selector import api_selector
 from dataprocessor.propublica_form990_extractor import form990_extractor_ui
 from dataprocessor.util.ocr_deps import ensure_ocr_deps
+from dataprocessor.classification_module import classification_ui
 # SETUP ---------------------------------------------------------------------------
 
 console = Console(color_system="truecolor")
@@ -35,6 +36,7 @@ ANALYSIS_SECTION = "Analysis Section"
 PROPUBLICA_SECTION = "Propublica Section"
 SPIDER_SECTION = "Spider Section"
 WAYBACK_SECTION = "Wayback Section"
+CLASSIFICATION_SECTION = "Classification"
 
 
 FILTER_PAGE = "Filter data"
@@ -57,12 +59,13 @@ LLM_ANALYSIS_V2 = "LLM Analysis V2"
 LLM_ANALYSIS_V2_VIP = "LLM Analysis V2 VIP"
 ADJUDICATOR = "Adjudicator"
 API_SELECTOR = "API Selector"
+CLASSIFICATION_V1 = "Classification V1"
 
 
 def main():
     ensure_ocr_deps(console)
     main_page.show()
-    choice = questionary.select("Select terminal", choices = [FILTER_PAGE,ANALYSIS_SECTION,PROPUBLICA_SECTION,SPIDER_SECTION,WAYBACK_SECTION,LINK_CHECKER,ADJUDICATOR,SUMMARY,API_SELECTOR,SETTINGS]).ask()
+    choice = questionary.select("Select terminal", choices = [FILTER_PAGE,ANALYSIS_SECTION,PROPUBLICA_SECTION,SPIDER_SECTION,WAYBACK_SECTION,LINK_CHECKER,ADJUDICATOR,CLASSIFICATION_SECTION,SUMMARY,API_SELECTOR,SETTINGS]).ask()
     
     if choice == FILTER_PAGE:
         filter_page.show()
@@ -94,6 +97,8 @@ def main():
         links_checker_UI.show()
     elif choice == ADJUDICATOR:
         adjudicator_ui.show()
+    elif choice == CLASSIFICATION_SECTION:
+        classification_ui.show()
     elif choice == SUMMARY:
         summary_UI.show()
     elif choice == API_SELECTOR:

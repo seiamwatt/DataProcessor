@@ -214,8 +214,8 @@ def show():
                 else:
                     write_header = True
 
-                batch_result.to_csv(output_path, mode='a', header=write_header, index=False)
-                progress.update(task1, advance=1)
+            batch_result.to_csv(output_path, mode='a', header=write_header, index=False)
+            progress.update(task1, advance=1)
 
             id = str(uuid.uuid4())
             progress.stop()

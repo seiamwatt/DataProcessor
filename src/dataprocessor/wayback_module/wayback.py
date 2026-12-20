@@ -102,7 +102,7 @@ from dataprocessor.config import load_env
 # layer that both collectors need. Keeping one copy means a tweak to the
 # report heuristics changes live and archived results together, which is the
 # only way the two manifests stay comparable.
-from dataprocessor.Spider_section.spider import (
+from dataprocessor.Spider_module.spider import (
     ContentParser,
     ContentSeen,
     ContentStorage,
@@ -115,7 +115,7 @@ from dataprocessor.Spider_section.spider import (
     load_csv,
     sniff_format,
 )
-from dataprocessor.Spider_section.spider import _row_to_org as row_to_org
+from dataprocessor.Spider_module.spider import _row_to_org as row_to_org
 
 load_env()
 console = Console()

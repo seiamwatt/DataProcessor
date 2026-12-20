@@ -28,7 +28,7 @@ from rich.text import Text
 from dataprocessor.config import load_env
 from dataprocessor.analysis_v2_vip import analysis_v2 as analysis
 from dataprocessor.analysis_v2_vip import matching
-from dataprocessor.analysis_v2_section import prompts
+from dataprocessor.analysis_v2_module import prompts
 from dataprocessor.theme import (
     ACCENT, ACCENT_BAR, OK_BAR, ERR_BAR, EMPHASIS, MUTED, OK,
     GREEN, RED, BLUE, PURPLE, PROMPT_STYLE,

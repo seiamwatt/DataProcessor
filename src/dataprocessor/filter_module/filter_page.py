@@ -37,9 +37,9 @@ import pytz
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from dataprocessor.filter_section import report_filter_llm
-from dataprocessor.filter_section import report_filter_pattern
-from dataprocessor.Spider_section.spider import ContentStorage
+from dataprocessor.filter_module import report_filter_llm
+from dataprocessor.filter_module import report_filter_pattern
+from dataprocessor.Spider_module.spider import ContentStorage
 
 # Same columns as the spider/wayback manifests, plus the classifier's verdict.
 OUTPUT_COLUMNS = ContentStorage.FIELDNAMES + ["is_annual_report"]

@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from dataprocessor.config import load_env
-from dataprocessor.main_section import main_util
+from dataprocessor.main_module import main_util
 from dataprocessor.theme import (
     ACCENT, ACCENT_BAR, ACCENT_DIM, OK_BAR, ERR_BAR, WARN_BAR, EMPHASIS, MUTED,
     BLUE, PURPLE, PROMPT_STYLE, chip, section,

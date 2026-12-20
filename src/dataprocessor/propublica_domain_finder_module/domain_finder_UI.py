@@ -26,7 +26,7 @@ import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-from dataprocessor.propublica_domain_finder_section import domain_finder
+from dataprocessor.propublica_domain_finder_module import domain_finder
 
 console = Console()
 os.environ["TERM"] = "xterm-256color"

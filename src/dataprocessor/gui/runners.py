@@ -8,21 +8,21 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 
 from dataprocessor.config import load_env
-from dataprocessor.filter_section import report_filter_llm
-from dataprocessor.filter_section import report_filter_pattern
-from dataprocessor.filter_section import filter_page
-from dataprocessor.analysis_section import analysis
-from dataprocessor.analysis_section import analysis_ui
-from dataprocessor.analysis_section import prompts
-from dataprocessor.propublica_scrape_section import propublica_logic
-from dataprocessor.propublica_domain_finder_section import domain_finder
-from dataprocessor.Spider_section import spider
-from dataprocessor.Spider_section import spider_UI
-from dataprocessor.wayback_section import wayback
-from dataprocessor.wayback_section import wayback_UI
-from dataprocessor.links_checker_section import links_checker
-from dataprocessor.links_checker_section import links_checker_UI
-from dataprocessor.summary_section import summary as summary_logic
+from dataprocessor.filter_module import report_filter_llm
+from dataprocessor.filter_module import report_filter_pattern
+from dataprocessor.filter_module import filter_page
+from dataprocessor.analysis_module import analysis
+from dataprocessor.analysis_module import analysis_ui
+from dataprocessor.analysis_module import prompts
+from dataprocessor.propublica_scrape_module import propublica_logic
+from dataprocessor.propublica_domain_finder_module import domain_finder
+from dataprocessor.Spider_module import spider
+from dataprocessor.Spider_module import spider_UI
+from dataprocessor.wayback_module import wayback
+from dataprocessor.wayback_module import wayback_UI
+from dataprocessor.links_checker_module import links_checker
+from dataprocessor.links_checker_module import links_checker_UI
+from dataprocessor.summary_module import summary as summary_logic
 
 # SETUP ---------------------------------------------------------------------------
 # GUI versions of the run loops in the terminal pages. They call the same logic
@@ -211,7 +211,7 @@ def inspect_csv(tool, path):
 # ---------------------------------------------------------------------------------
 
 
-# FILTER (filter_section/filter_page.py) ------------------------------------------
+# FILTER (filter_module/filter_page.py) ------------------------------------------
 def run_filter(ctx, p):
     input_path = clean_path(p.get("input"))
     df = require_csv(report_filter_llm.load_csv, input_path)
@@ -293,7 +293,7 @@ def run_filter(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# LLM ANALYSIS (analysis_section/analysis_ui.py) ----------------------------------
+# LLM ANALYSIS (analysis_module/analysis_ui.py) ----------------------------------
 MODELS = [("deepseek", "DeepSeek_key"), ("gemini", "Gemini_key"), ("gpt", "GPT_key")]
 
 
@@ -427,7 +427,7 @@ def run_analysis(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# PROPUBLICA ORG FINDER (propublica_section/propublica_UI.py) ---------------------
+# PROPUBLICA ORG FINDER (propublica_module/propublica_UI.py) ---------------------
 def run_propublica(ctx, p):
     out = clean_path(p.get("output"))
     if not out:
@@ -508,7 +508,7 @@ def run_propublica(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# PROPUBLICA DOMAIN FINDER (propublica_domain_finder_section/domain_finder_UI.py) --
+# PROPUBLICA DOMAIN FINDER (propublica_domain_finder_module/domain_finder_UI.py) --
 def run_domain(ctx, p):
     input_path = clean_path(p.get("input"))
     df = require_csv(domain_finder.load_csv, input_path)
@@ -579,7 +579,7 @@ def run_domain(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# SPIDER (Spider_section/spider_UI.py) --------------------------------------------
+# SPIDER (Spider_module/spider_UI.py) --------------------------------------------
 def run_spider(ctx, p):
     csv_path = clean_path(p.get("input"))
     orgs_df = require_csv(spider.load_csv, csv_path)
@@ -622,7 +622,7 @@ def run_spider(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# WAYBACK (wayback_section/wayback_UI.py) -----------------------------------------
+# WAYBACK (wayback_module/wayback_UI.py) -----------------------------------------
 def run_wayback(ctx, p):
     csv_path = clean_path(p.get("input"))
     orgs_df = require_csv(wayback.load_csv, csv_path)
@@ -686,7 +686,7 @@ def run_wayback(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# LINK CHECKER (links_checker_section/links_checker_UI.py) ------------------------
+# LINK CHECKER (links_checker_module/links_checker_UI.py) ------------------------
 def run_links(ctx, p):
     SOURCE_COL = links_checker_UI.SOURCE_COL
     RESULT_COL = links_checker_UI.RESULT_COL
@@ -771,7 +771,7 @@ def run_links(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# SUMMARY (summary_section/summary_UI.py) -----------------------------------------
+# SUMMARY (summary_module/summary_UI.py) -----------------------------------------
 def run_summary(ctx, p):
     input_path = clean_path(p.get("input"))
     df = require_csv(summary_logic.load_csv, input_path)

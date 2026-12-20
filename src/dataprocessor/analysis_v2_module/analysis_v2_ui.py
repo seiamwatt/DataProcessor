@@ -41,8 +41,8 @@ import threading
 import queue
 
 
-from dataprocessor.analysis_v2_section import analysis_v2 as analysis
-from dataprocessor.analysis_v2_section import prompts
+from dataprocessor.analysis_v2_module import analysis_v2 as analysis
+from dataprocessor.analysis_v2_module import prompts
 
 
 console = Console()

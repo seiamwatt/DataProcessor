@@ -15,7 +15,7 @@ import tempfile
 from rich.console import Console
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from dataprocessor.analysis_section import prompts
+from dataprocessor.analysis_v2_module import prompts
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 console = Console()
 load_dotenv()

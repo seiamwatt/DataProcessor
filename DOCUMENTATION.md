@@ -140,30 +140,30 @@ DataProcessor/
     ├── main.py                   # ENTRY POINT — top-level menu / router
     ├── config.py                 # load_env(): ~/.dataprocessor/.env, then nearest .env
     │
-    ├── main_section/             # app shell
+    ├── main_module/             # app shell
     │   ├── main_page.py          #   welcome screen, process overviews, LLM status
     │   ├── main_util.py          #   LLM connectivity test functions
     │   └── settings_page.py      #   shows API keys + live online/offline status
     │
-    ├── propublica_section/       # data collection
+    ├── propublica_module/       # data collection
     │   ├── propublica_UI.py      #   prompts, session loop, CSV append
     │   └── propublica_logic.py   #   ProPublica API search + detail + filtering
     │
-    ├── filter_section/           # annual-report classification
+    ├── filter_module/           # annual-report classification
     │   ├── filter_page.py        #   prompts, batch loop, S3 upload
     │   └── report_filter_llm.py  #   PDF extract + DeepSeek classify
     │
-    ├── analysis_v2_section/      # CURRENT analysis engine (3-model coding)
+    ├── analysis_v2_module/      # CURRENT analysis engine (3-model coding)
     │   ├── analysis_v2_page.py   #   prompts, batch loop, CSV append
     │   └── analysis_v2.py        #   PDF extract + DeepSeek/GPT/Gemini + JSON parse
     │
-    ├── analysisPDF_v2_section/   # variant: analysis from raw local PDF files
-    ├── analysis_section/         # LEGACY v1 analysis (still wired into menu)
-    ├── analysisPDF_section/      # LEGACY v1 raw-PDF analysis
+    ├── analysisPDF_v2_module/   # variant: analysis from raw local PDF files
+    ├── analysis_module/         # LEGACY v1 analysis (still wired into menu)
+    ├── analysisPDF_module/      # LEGACY v1 raw-PDF analysis
     │
-    ├── propublica_cloud_section/ # ProPublica collection with BigQuery output
+    ├── propublica_cloud_module/ # ProPublica collection with BigQuery output
     │
-    ├── Spider_section/           # web crawler for PDF discovery
+    ├── Spider_module/           # web crawler for PDF discovery
     │   ├── spider.py
     │   └── spider_UI.py
     │
@@ -222,7 +222,7 @@ Each section runs its own **interactive session loop** (`while status:`), asking
 
 ## 5. Feature details
 
-### 5.1 ProPublica collection (`propublica_section`)
+### 5.1 ProPublica collection (`propublica_module`)
 `populate_data(num_pages, ntee_catagory_id, start_state_index, end_state_index)`:
 - Iterates over a fixed list of **57 U.S. states/territories** (sliced by start/end index) and paginates each one via `GET /nonprofits/api/v2/search.json` filtered by `ntee[id]` + `state[id]`.
 - For each org, calls the detail endpoint `/organizations/{ein}.json` — but only if the NTEE code's first letter is in a target set (`R,X,C,D,B,P,A,N`) or the code ends in `01`.
@@ -230,7 +230,7 @@ Each section runs its own **interactive session loop** (`while status:`), asking
 - Built-in `time.sleep` calls (5s between search pages, 1s between detail calls) to respect rate limits.
 - Results appended to the chosen CSV (creates `output.csv` if a directory is given).
 
-### 5.2 Filter / annual-report classification (`filter_section`)
+### 5.2 Filter / annual-report classification (`filter_module`)
 Per row of the input CSV (`pdf_url` column by default):
 1. `extract_pdf_text()` — download the PDF, read up to 15 pages with PyPDF2. If <50 chars of text are found, it's treated as image-based and run through **`ocrmypdf`** first. Returns first **2000 chars**. (Note: there is a hard-coded `time.sleep(30)` after each download.)
 2. `create_prompt()` — builds a prompt asking DeepSeek to decide *is this an annual report?* and *what year does it cover?*
@@ -292,7 +292,7 @@ flowchart TB
     class F warn
 ```
 
-### 5.3 Analysis V2 (`analysis_v2_section`) — the main analytical engine
+### 5.3 Analysis V2 (`analysis_v2_module`) — the main analytical engine
 Per row:
 1. `extract_pdf_text()` — same download/OCR approach but extracts the **full document** (uses a temp file for OCR and cleans it up in `finally`).
 2. `create_prompt()` — a large structured-coding prompt instructing the model to act as a "rigorous content analyst" and return **only JSON** with ~40 fields across four sections:
@@ -332,7 +332,7 @@ flowchart LR
 
 The same prompt goes to all three models so their codings are directly comparable column-for-column — the point of the `ds_` / `gm_` / `gpt_` prefixes is inter-rater agreement, not redundancy.
 
-### 5.4 Settings (`main_section/settings_page.py`)
+### 5.4 Settings (`main_module/settings_page.py`)
 Displays the configured API keys and runs live connectivity tests (`main_util.DeepSeek_connect_test` / `GTP_connect_test` / `Gemini_connect_test`) showing each model **Online/Offline**.
 
 ---

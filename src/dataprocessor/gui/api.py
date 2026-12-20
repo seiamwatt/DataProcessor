@@ -166,7 +166,7 @@ class Api:
 
     def test_connections(self):
         load_env()
-        from dataprocessor.main_section import main_util
+        from dataprocessor.main_module import main_util
         tests = {
             "DeepSeek_key": main_util.DeepSeek_connect_test,
             "GPT_key": main_util.GTP_connect_test,

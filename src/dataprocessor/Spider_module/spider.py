@@ -8,7 +8,7 @@ into a manifest per organization.
 
 This is the LIVE crawler: a breadth-first walk of each org's current site.
 Reports the site no longer serves are the Internet Archive's department and
-live in wayback_section/wayback.py, which writes its own manifest alongside
+live in wayback_module/wayback.py, which writes its own manifest alongside
 this one. The two were one program until the archive's single-host rate budget
 made that untenable -- see that module's docstring.
 
@@ -312,7 +312,7 @@ DOCUMENT_EXTENSIONS = {
 }
 
 # NOTE: the CDX mimetype tables that used to sit here moved to
-# wayback_section/wayback.py -- they only ever described how the archive labels
+# wayback_module/wayback.py -- they only ever described how the archive labels
 # these same formats, and nothing in the live crawl consulted them.
 
 

@@ -25,7 +25,7 @@ import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-from dataprocessor.links_checker_section import links_checker
+from dataprocessor.links_checker_module import links_checker
 
 from dataprocessor.theme import (
     ACCENT, ACCENT_BAR, OK_BAR, ERR_BAR, EMPHASIS, MUTED, OK,

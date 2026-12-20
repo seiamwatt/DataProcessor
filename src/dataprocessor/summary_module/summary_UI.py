@@ -11,7 +11,7 @@ from rich.padding import Padding
 import os
 import re
 
-from dataprocessor.summary_section import summary
+from dataprocessor.summary_module import summary
 
 from dataprocessor.theme import (
     ACCENT, ACCENT_BAR, OK_BAR, ERR_BAR, EMPHASIS, MUTED, OK,

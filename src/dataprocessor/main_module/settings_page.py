@@ -26,7 +26,7 @@ from rich.padding import Padding
 import questionary
 from dotenv import load_dotenv
 import os
-from dataprocessor.main_section import main_util
+from dataprocessor.main_module import main_util
 import sys
 from rich.columns import Columns
 # THEME ---------------------------------------------------------------------------

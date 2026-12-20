@@ -27,7 +27,7 @@ import questionary
 from dotenv import load_dotenv
 from dataprocessor.config import load_env
 import os
-from dataprocessor.main_section import main_util
+from dataprocessor.main_module import main_util
 import sys
 import importlib.metadata
 

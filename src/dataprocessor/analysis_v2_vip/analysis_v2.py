@@ -19,9 +19,9 @@ from tenacity import (
     wait_exponential,
 )
 
-from dataprocessor.analysis_v2_section import prompts
+from dataprocessor.analysis_v2_module import prompts
 # shared with the batch section: csv loading and pdf text extraction
-from dataprocessor.analysis_v2_section.analysis_v2 import (
+from dataprocessor.analysis_v2_module.analysis_v2 import (
     load_csv,
     pdf_text_from_bytes as shared_pdf_text_from_bytes,
 )

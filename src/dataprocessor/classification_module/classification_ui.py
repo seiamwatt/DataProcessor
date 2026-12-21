@@ -34,7 +34,7 @@ from dataprocessor.theme import (
 console = Console()
 
 STATUS_COL = "classification_status"
-DEFAULT_BATCH_SIZE = 20
+DEFAULT_BATCH_SIZE = 700
 
 def resource_path(relative_path):
     if hasattr(sys, '_MEIPASS'):

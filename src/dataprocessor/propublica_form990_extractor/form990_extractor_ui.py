@@ -49,7 +49,7 @@ load_env()
 def banner_panel() -> Panel:
     """Application masthead."""
     title = Text(" PROPUBLICA FORM 990 EXTRACTOR ", style=f"bold {ACCENT_BAR}")
-    subtitle = Text("Mission, programs, lobbying and grants from Form 990 filings — output to local CSV", style=MUTED)
+    subtitle = Text("Website, mission, programs, lobbying and grants from Form 990 filings — output to local CSV", style=MUTED)
     meta = Text(datetime.now().strftime("Session started %Y-%m-%d %H:%M"), style=MUTED)
     body = Group(
         Align.center(title),
@@ -198,6 +198,7 @@ def show():
                         rows.append(result_row)
                         continue
 
+                    result_row["domain"] = fields["domain"]
                     result_row["mission_statement_part1"] = fields["mission_statement"]["part1"]
                     result_row["mission_statement_part3"] = fields["mission_statement"]["part3"]
                     result_row["program_services"] = json.dumps(fields["program_services"])

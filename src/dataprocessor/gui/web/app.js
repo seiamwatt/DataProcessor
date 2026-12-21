@@ -96,23 +96,6 @@ const TOOLS = {
       [num(r.revenue), 't-ok'], [num(r.asset_amount), '']],
   },
 
-  domain: {
-    tab: 'Domains',
-    title: 'ProPublica – Domain Finder',
-    blurb: 'Read each org’s Form 990 filings and pull out its website domain.',
-    unit: 'orgs',
-    fields: [
-      { key: 'input', label: 'Input CSV', type: 'csv', required: true, hint: 'CSV containing EINs' },
-      { key: 'output', label: 'Output CSV', type: 'save', required: true, def: 'domains.csv', hint: 'Appends if the file exists' },
-      { key: 'column', label: 'EIN column', type: 'column', def: 'ein', guess: /ein/i },
-      { key: 'start_row', label: 'Start row', type: 'int', def: '0' },
-      { key: 'end_row', label: 'End row', type: 'int', auto: 'rows', hint: 'Blank = end of file' },
-      { key: 'max_filings', label: 'Filings per org', type: 'int', def: '3', hint: 'Form 990s tried before giving up' },
-    ],
-    cols: [{ h: 'ROW', w: '7ch', r: 1 }, { h: 'EIN', w: '11ch' }, { h: 'DOMAIN', w: 'minmax(18ch, 32ch)' }, { h: 'TIME', w: '7ch', r: 1 }, { h: 'NAME', w: '1fr' }],
-    row: (r) => [[r.row, 't-dim'], [r.ein, 't-mag'], r.domain ? [r.domain, 't-ok t-bold'] : ['— none on file', 't-dark'], secsCell(r.secs), [r.name, '']],
-  },
-
   spider: {
     tab: 'Spider',
     title: 'Spider – live site crawler',

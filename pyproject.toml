@@ -1,6 +1,6 @@
 [project]
 name = "dataprocessor"
-version = "1.2.1"
+version = "1.3.0"
 description = "Nonprofit data collection and LLM analysis pipeline (filtering, PDF analysis, ProPublica API, spider)"
 readme = "DOCUMENTATION.md"
 requires-python = ">=3.11"

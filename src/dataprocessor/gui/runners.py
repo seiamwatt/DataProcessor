@@ -15,7 +15,6 @@ from dataprocessor.analysis_module import analysis
 from dataprocessor.analysis_module import analysis_ui
 from dataprocessor.analysis_module import prompts
 from dataprocessor.propublica_scrape_module import propublica_logic
-from dataprocessor.propublica_domain_finder_module import domain_finder
 from dataprocessor.Spider_module import spider
 from dataprocessor.Spider_module import spider_UI
 from dataprocessor.wayback_module import wayback
@@ -196,7 +195,6 @@ def crawl_counts(ctx, progress, in_range):
 LOADERS = {
     "filter": report_filter_llm.load_csv,
     "analysis": analysis.load_csv,
-    "domain": domain_finder.load_csv,
     "spider": spider.load_csv,
     "wayback": wayback.load_csv,
     "links": pd.read_csv,
@@ -508,77 +506,6 @@ def run_propublica(ctx, p):
 # ---------------------------------------------------------------------------------
 
 
-# PROPUBLICA DOMAIN FINDER (propublica_domain_finder_module/domain_finder_UI.py) --
-def run_domain(ctx, p):
-    input_path = clean_path(p.get("input"))
-    df = require_csv(domain_finder.load_csv, input_path)
-    output_path = output_beside(input_path, p.get("output"))
-    col_name = (p.get("column") or "ein").strip()
-    require_column(df, col_name)
-    start_row, end_row = row_range(p, len(df))
-    max_filings = to_int(p, "max_filings", 3)
-    name_col = next((c for c in df.columns if str(c).lower() in ("name", "org", "org_name", "organization")), None)
-
-    df_subset = df.iloc[start_row:end_row]
-    BATCH = 30
-    ctx.set_total(len(df_subset), "orgs")
-    ctx.phase(f"Finding domains for {len(df_subset):,} orgs · up to {max_filings} Form 990 filings each")
-
-    found_count = 0
-    processed = 0
-    stopped = False
-    time_start = time.time()
-
-    for i in range(0, len(df_subset), BATCH):
-        if ctx.cancelled:
-            stopped = True
-            break
-        batch = df_subset.iloc[i:i + BATCH]
-        domains = [None] * len(batch)
-
-        with ThreadPoolExecutor(max_workers=BATCH) as executor:
-            futures = {executor.submit(timed, domain_finder.find_domain, batch.iloc[j][col_name], max_filings): j
-                       for j in range(len(batch))}
-            for future in as_completed(futures):
-                j = futures[future]
-                try:
-                    domain, secs = future.result()
-                except Exception as e:
-                    ctx.log(f"Row {start_row + i + j}: {e}", "error")
-                    domain, secs = None, 0
-                domains[j] = domain
-                found_count += bool(domain)
-                ctx.row({
-                    "row": start_row + i + j,
-                    "ein": text(batch.iloc[j][col_name], 20),
-                    "name": text(batch.iloc[j][name_col], 50) if name_col else "",
-                    "domain": domain or "",
-                    "secs": round(secs, 1),
-                })
-                ctx.advance()
-
-        rows = []
-        for j in range(len(batch)):
-            result_row = batch.iloc[j].copy()
-            result_row["domain"] = domains[j]
-            rows.append(result_row)
-        append_csv(pd.DataFrame(rows), output_path, index=False)
-        processed += len(batch)
-
-    return summary(
-        "Run stopped" if stopped else "Run complete",
-        [
-            ["Run ID", str(uuid.uuid4())],
-            range_item(start_row, start_row + processed, stopped),
-            ["Domains found", f"{found_count:,} / {processed:,}" + (f"  ({found_count / processed:.0%})" if processed else "")],
-            ["Elapsed", fmt_secs(time.time() - time_start)],
-            ["Output file", output_path],
-        ],
-        output_path, stopped,
-    )
-# ---------------------------------------------------------------------------------
-
-
 # SPIDER (Spider_module/spider_UI.py) --------------------------------------------
 def run_spider(ctx, p):
     csv_path = clean_path(p.get("input"))
@@ -835,7 +762,6 @@ RUNNERS = {
     "filter": run_filter,
     "analysis": run_analysis,
     "propublica": run_propublica,
-    "domain": run_domain,
     "spider": run_spider,
     "wayback": run_wayback,
     "links": run_links,

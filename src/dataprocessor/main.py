@@ -12,7 +12,6 @@ from dataprocessor.main_module import settings_page
 from dataprocessor.filter_module import filter_page
 from dataprocessor.filter_module import report_filter_llm
 from dataprocessor.propublica_scrape_module import propublica_UI
-from dataprocessor.propublica_domain_finder_module import domain_finder_UI
 from dataprocessor.Spider_module import spider_UI
 from dataprocessor.wayback_module import wayback_UI
 # from dataprocessor.analysis_module import analysis_ui
@@ -48,7 +47,6 @@ FILTER_PAGE = "Filter data"
 # LLM_ANALYSIS_PDF_V2 = "LLM Analysis - pdf"
 LLM_ANALYSIS = "LLM Analysis"
 PROPUBLICA_ORG_FINDER = "Probulica API ORG Finder"
-PROPUBLICA_DOMAIN_FINDER = "Propublica domain finder"
 PROPUBLICA_FORM990_EXTRACTOR = "Propublica form990 extractor"
 SPIDER_V1 = "Spider v1"
 SPIDER_V2 = "Spider v2"
@@ -78,13 +76,11 @@ def main():
         elif choice == LLM_ANALYSIS_V2_VIP:
             analysis_v2_vip_ui.show()
     elif choice == PROPUBLICA_SECTION:
-        choice = questionary.select("Select tool", choices= [PROPUBLICA_ORG_FINDER,PROPUBLICA_DOMAIN_FINDER,PROPUBLICA_FORM990_EXTRACTOR]).ask()
+        choice = questionary.select("Select tool", choices= [PROPUBLICA_ORG_FINDER,PROPUBLICA_FORM990_EXTRACTOR]).ask()
         if choice == PROPUBLICA_ORG_FINDER:
             propublica_UI.show()
         elif choice == PROPUBLICA_FORM990_EXTRACTOR:
             form990_extractor_ui.show()
-        elif choice == PROPUBLICA_DOMAIN_FINDER:
-            domain_finder_UI.show()
     elif choice == SPIDER_SECTION:
         choice = questionary.select("Select version", choices = [SPIDER_V1,SPIDER_V2]).ask()
         if choice == SPIDER_V1:

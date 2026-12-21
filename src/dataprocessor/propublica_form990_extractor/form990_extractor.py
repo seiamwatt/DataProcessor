@@ -39,6 +39,20 @@ BLOCKED_DOMAINS = {"irs.gov", "propublica.org", "adobe.com", "intuit.com", "form
 
 NO_DOMAIN_VALUES = {"n/a", "na", "none", "nla", "nia", "not applicable", "same"}
 
+# form 990 page 1 line J
+WEBSITE_LABEL = re.compile(r"web\s*site\s*[:;.]?", re.IGNORECASE)
+
+# strict wants a clean break after the tld, loose picks up ocr glue like
+# "WWW.CARNEGIEHALL.ORGH(a)" where the next form label runs into the domain
+TLD = r"(?:org|com|net|edu|info|us|io|co|ca|uk)"
+DOMAIN_STRICT = re.compile(r"(?:www\.)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\." + TLD + r"\b", re.IGNORECASE)
+DOMAIN_LOOSE = re.compile(r"(?:www\.)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\." + TLD, re.IGNORECASE)
+
+# away from line J the page is full of form numbers and addresses, only trust
+# something that spells out www
+WWW_STRICT = re.compile(r"www\.[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\." + TLD + r"\b", re.IGNORECASE)
+WWW_LOOSE = re.compile(r"www\.[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\." + TLD, re.IGNORECASE)
+
 def resource_path(relative_path):
     if hasattr(sys, '_MEIPASS'):
         return os.path.join(sys._MEIPASS, relative_path)
@@ -364,6 +378,55 @@ def extract_employees(text, form_type):
     return to_number(numbers[-1])
 
 
+def clean_domain(domain):
+    domain = domain.strip().strip(".").lower()
+    domain = re.sub(r"^www\.", "", domain)
+
+    if domain in BLOCKED_DOMAINS:
+        return None
+
+    # ocr turns form numbers and dollar amounts into things like "13.com"
+    name = domain.split(".")[0]
+    if len(name) < 2 or name.isdigit():
+        return None
+
+    return domain
+
+
+# 990 page 1 line J "Website:"
+def extract_domain(text):
+    if not text:
+        return None
+
+    # ocr splits domains on the dots ("www. irs.gov"), close them up first
+    text = re.sub(r"\s*\.\s*", ".", text)
+
+    label = WEBSITE_LABEL.search(text)
+    if label:
+        # the value sits between line J and the H(a) block that follows it
+        window = text[label.end():label.end() + 120]
+
+        if window.strip().lower()[:15].strip(" :.") in NO_DOMAIN_VALUES:
+            return None
+
+        for pattern in (DOMAIN_STRICT, DOMAIN_LOOSE):
+            match = pattern.search(window)
+            if match:
+                domain = clean_domain(match.group(0))
+                if domain:
+                    return domain
+
+    # no usable line J (a 990-PF has no website field at all), fall back to a
+    # spelled out www address anywhere in the text
+    for pattern in (WWW_STRICT, WWW_LOOSE):
+        for match in pattern.finditer(text):
+            domain = clean_domain(match.group(0))
+            if domain:
+                return domain
+
+    return None
+
+
 # propublica gives the 501(c) subsection as a number (3 -> 501(c)(3));
 # 92 is the irs code for 4947(a)(1) nonexempt charitable trusts
 def format_subsection(code):
@@ -383,7 +446,9 @@ def form990_field_extraction(text, form_type):
     grants_paid = extract_grants_paid(text, form_type)
     year_of_formation = extract_year_of_formation(text)
     employees = extract_employees(text, form_type)
+    domain = extract_domain(text)
     return {
+        "domain": domain,
         "employees": employees,
         "mission_statement" : mission_statement,
         "program_services" : program_services,
